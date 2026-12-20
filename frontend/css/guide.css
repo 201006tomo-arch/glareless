@@ -1,0 +1,123 @@
+/* 歩きながら見る案内の画面（v2 仕様書）。文字・線・余白を変えたいときは、ここの値を直す
+   まぶしいとき（data-glare="high"）は、街が光で白く飛ぶ（まわりの薄さ・進む先からの光）。
+   代わりに、距離・文・通る道は太くして残す。白くするのは街だけ: 文字まで白くすると、いちばん見づらいときに読めない */
+
+.gl-guide {
+  --ink: #0b1934;           /* 文字と道 */
+  --secondary: #43536c;     /* 補足の文字 */
+  --marker: #dc4621;        /* 今いる所 */
+  --line: #61728d;          /* 判断に要る線 */
+  --route-width: 8px;
+  --context-opacity: 1;     /* 街並みの濃さ */
+  --light: 0;               /* 進む先（上）から広がる白い光の強さ 0〜1 */
+  --whiten: 1800ms;         /* 白くなりきるまでの時間 */
+  --regular: 400;
+  --gutter: clamp(20px, 6.15vw, 24px);
+  --latin: Inter, "Segoe UI Variable Display", system-ui, sans-serif;
+  --japanese: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+
+  display: grid;
+  grid-template-rows: auto auto minmax(15rem, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--ink);
+  background: #fff;
+  font-family: var(--japanese);
+  font-weight: 400;
+}
+.gl-guide[data-glare="high"] {
+  --route-width: 12px;
+  --context-opacity: .12;
+  --light: 1;
+  --regular: 700;
+}
+.gl-guide * { box-sizing: border-box; }
+.gl-guide p { margin: 0; }
+.gl-guide [hidden] { display: none; }
+
+/* ---- 上: 名前と目的地 ---- */
+.gl-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  min-height: 64px; padding: 12px var(--gutter) 8px;
+}
+.gl-brand { display: flex; flex: none; align-items: center; gap: 8px; font: 700 1.1875rem/1.5rem var(--latin); letter-spacing: -.02em; }
+.gl-brand svg { flex: none; }
+.gl-destination { flex: 1 1 7em; min-width: 0; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.5rem; color: var(--secondary); text-align: right; word-break: auto-phrase; }
+
+/* ---- 距離と 1 文 ---- */
+.gl-instruction { min-height: 148px; padding: 0 var(--gutter) 8px; }
+.gl-distance { display: flex; align-items: baseline; gap: .5rem; font-family: var(--latin); font-variant-numeric: lining-nums tabular-nums; }
+.gl-number {
+  margin-left: -.035em; /* 数字の左の余白の分。見た目の左端を、ほかの文字とそろえる */
+  font-size: min(5.5rem, 30vw); line-height: 1.09; letter-spacing: -.04em; font-weight: var(--regular);
+}
+.gl-about { font: 400 1.625rem/1 var(--japanese); }
+.gl-unit { font-size: 1.75rem; line-height: 2.125rem; font-weight: 400; }
+.gl-copy { text-spacing-trim: trim-start; /* 行の頭の「を、左端にそろえる */ margin-top: 4px; font-size: 1.625rem; line-height: 1.39; font-weight: var(--regular); }
+.gl-lead { margin-right: .12em; }
+.gl-action { font-weight: 700; white-space: nowrap; }
+/* 距離を出さないとき: 文を下にそろえ、地図の始まる高さを変えない */
+.gl-guide[data-distance="none"] .gl-instruction { display: flex; align-items: flex-end; }
+
+/* ---- 地図 ---- */
+.gl-map { position: relative; overflow: hidden; isolation: isolate; }
+.gl-town { position: absolute; z-index: -1; will-change: transform; }
+.gl-town canvas, .gl-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gl-map::before { /* まぶしいときの光。街の上、道と矢じりの下に重ねる。次の角（高さの 43%）には届かせない */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 42% at 50% 0, #fff 45%, transparent);
+  opacity: var(--light); transition: opacity var(--whiten) ease-in-out;
+}
+.gl-map::after { /* 上の端だけ白へ溶かす */
+  content: ""; position: absolute; z-index: 1; inset: -1px 0 auto; height: 64px; pointer-events: none;
+  background: linear-gradient(#fff, rgb(255 255 255 / .75) 35%, transparent);
+}
+.gl-context { opacity: var(--context-opacity); transition: opacity var(--whiten) ease-in-out; }
+.gl-route, .gl-route-edge {
+  fill: none; stroke: var(--ink); stroke-width: var(--route-width); stroke-linejoin: round; stroke-linecap: round;
+  transition: stroke-width 260ms ease-out;
+}
+.gl-route-edge { stroke: #fff; stroke-width: calc(var(--route-width) + 4px); }
+.gl-guide[data-cue="check"] .gl-route { stroke: var(--line); stroke-width: 5px; } /* 断定しない */
+.gl-here { fill: var(--marker); stroke: #fff; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+.gl-around { fill: rgb(220 70 33 / .12); stroke: var(--marker); stroke-width: 2px; }
+.gl-goal { fill: #fff; stroke: var(--ink); stroke-width: 5px; }
+.gl-map text { font: 700 15px var(--japanese); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.gl-map .gl-symbol { font-size: 26px; }
+.gl-sign rect { fill: #fff; stroke: var(--line); stroke-width: 1.5px; }
+.gl-signal rect { fill: #fff; stroke: var(--ink); stroke-width: 2px; }
+.gl-signal circle { fill: none; stroke: var(--ink); stroke-width: 1.75px; } /* 色を付けない: 今の信号の色は分からない */
+.gl-badge circle { fill: #fff; stroke: var(--secondary); stroke-width: 2px; }
+.gl-map .gl-badge text { font: 600 15px var(--latin); fill: var(--secondary); }
+.gl-badge.target circle { fill: var(--ink); stroke: #fff; }
+.gl-map .gl-badge.target text { fill: #fff; }
+.gl-source { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); text-align: right; bottom: 4px; font-size: .625rem; line-height: 1rem; color: var(--secondary); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.gl-source a { color: inherit; text-decoration: none; }
+
+/* ---- 下: 着く時刻と全体図 ---- */
+.gl-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 72px; margin: 0 var(--gutter); border-top: 1px solid #a9b6c7;
+}
+.gl-eta {
+  display: flex; align-items: baseline; gap: 8px; white-space: nowrap;
+  font: 400 1.625rem/2rem var(--latin); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em;
+}
+.gl-eta small { font: 400 1.0625rem/1.5rem var(--japanese); letter-spacing: 0; }
+.gl-overview {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin-right: -8px; padding: 0 8px;
+  color: inherit; background: none; border: 0; border-radius: 8px; white-space: nowrap; cursor: pointer;
+  font: 400 1.0625rem/1.5rem var(--japanese);
+}
+.gl-overview:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.gl-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-height: 700px) { /* 低い画面: まず上下の余白を減らす */
+  .gl-header { min-height: 52px; padding-top: 8px; padding-bottom: 4px; }
+  .gl-instruction { min-height: 140px; padding-bottom: 4px; }
+  .gl-footer { min-height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .gl-context, .gl-map::before, .gl-route, .gl-route-edge { transition: none; } }

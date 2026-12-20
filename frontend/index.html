@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glareless</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/guide.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="icon-logo" viewBox="0 0 20 20"><path d="M1.2 13.2A9.4 9.4 0 0 1 17.6 4.4Z" fill="#dc4621"/><path d="M2.4 15.6A9.4 9.4 0 0 0 18.8 6.8Z" fill="#0b1934"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM16 16l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-next" viewBox="0 0 24 24"><path d="M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 22S4.5 15 4.5 9.5a7.5 7.5 0 0 1 15 0C19.5 15 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="icon-here" viewBox="0 0 24 24"><path d="M12 2 20.5 22 12 17.5 3.5 22Z" fill="currentColor"/></symbol>
+  <symbol id="icon-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#6b7a92"/><path d="m8 8 8 8M16 8l-8 8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- 画面は 4 つ。1 度に 1 つだけ出す（js/main.js の showScreen） -->
+<div id="app">
+  <!-- 1. 行き先を聞く -->
+  <main id="home" class="screen" hidden>
+    <header><p class="brand"><svg aria-hidden="true"><use href="#icon-logo"/></svg>Glareless</p></header>
+    <div class="ask">
+      <h1 id="question">行きたい場所は？</h1>
+      <p id="question-note" hidden></p>
+      <button type="button" id="open-search" class="pill">
+        <svg aria-hidden="true"><use href="#icon-search"/></svg>
+        <span>地名・施設名で検索</span>
+        <span class="go"><svg aria-hidden="true"><use href="#icon-next"/></svg></span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 2. 場所を探す -->
+  <main id="search" class="screen" hidden>
+    <header>
+      <p class="brand"><svg aria-hidden="true"><use href="#icon-logo"/></svg>Glareless</p>
+      <button type="button" id="cancel-search" class="quiet-button">キャンセル</button>
+    </header>
+    <div class="pill typing">
+      <svg aria-hidden="true"><use href="#icon-search"/></svg>
+      <input id="search-input" type="text" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="clear-search" aria-label="文字を消す" hidden><svg aria-hidden="true"><use href="#icon-clear"/></svg></button>
+    </div>
+    <ul id="results" role="listbox" aria-label="候補"></ul>
+  </main>
+
+  <!-- 3. 道の全体 -->
+  <main id="route" class="screen" hidden>
+    <header>
+      <p class="brand"><svg aria-hidden="true"><use href="#icon-logo"/></svg>Glareless</p>
+      <button type="button" id="search-again" class="quiet-button"><svg aria-hidden="true"><use href="#icon-search"/></svg>再検索</button>
+    </header>
+    <div id="route-map"></div>
+    <section id="sheet" aria-live="polite" aria-label="道">
+      <h1 id="goal-name"></h1>
+      <p id="message" hidden></p>
+      <div id="numbers">
+        <p>徒歩 <b id="minutes"></b> 分 <span id="distance"></span></p>
+        <p><b id="arrival"></b> 着</p>
+      </div>
+      <p id="glare-note"></p>
+      <button type="button" id="guide-button"><svg aria-hidden="true"><use href="#icon-here"/></svg><span>案内を開始</span></button>
+      <p id="guide-problem" role="alert" hidden></p>
+    </section>
+  </main>
+</div>
+
+<!-- 4. 歩きながら見る案内。中身は js/guide/guide-screen.js が作る -->
+<div id="guide-layer" hidden><main id="guide"></main></div>
+</body>
+</html>

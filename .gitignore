@@ -1,0 +1,4 @@
+# git に入れないもの（大きいので、各自で作る）
+node_modules/
+data/
+.env*
